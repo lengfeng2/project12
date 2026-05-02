@@ -31,6 +31,8 @@ const SystemSettings = () => {
   const [auditForm] = Form.useForm()
   const [securityForm] = Form.useForm()
   const [loading, setLoading] = useState(false)
+  const [logoFileList, setLogoFileList] = useState([])
+  const [faviconFileList, setFaviconFileList] = useState([])
 
   const handleSaveBasic = async (values) => {
     setLoading(true)
@@ -80,21 +82,44 @@ const SystemSettings = () => {
     }
   }
 
-  const uploadProps = {
-    name: 'file',
-    action: '/upload',
-    headers: {
-      authorization: 'Bearer ' + localStorage.getItem('token')
-    },
-    onChange(info) {
-      if (info.file.status !== 'uploading') {
-        console.log(info.file, info.fileList)
-      }
-      if (info.file.status === 'done') {
-        message.success(`${info.file.name} 文件上传成功`)
-      } else if (info.file.status === 'error') {
-        message.error(`${info.file.name} 文件上传失败`)
-      }
+  const handleCustomUpload = (options, setFileList, fieldName) => {
+    const { onSuccess, file, onError } = options
+    const reader = new FileReader()
+    reader.addEventListener('load', () => {
+      const base64 = reader.result
+      const newFileList = [
+        {
+          uid: file.uid || '-1',
+          name: file.name,
+          status: 'done',
+          url: base64
+        }
+      ]
+      setFileList(newFileList)
+      form.setFieldValue(fieldName, base64)
+      onSuccess({ url: base64 })
+      message.success('上传成功')
+    })
+    reader.addEventListener('error', () => {
+      onError(new Error('读取文件失败'))
+      message.error('上传失败')
+    })
+    reader.readAsDataURL(file)
+  }
+
+  const handleLogoChange = (info) => {
+    const { fileList } = info
+    setLogoFileList(fileList)
+    if (fileList.length === 0) {
+      form.setFieldValue('siteLogo', '')
+    }
+  }
+
+  const handleFaviconChange = (info) => {
+    const { fileList } = info
+    setFaviconFileList(fileList)
+    if (fileList.length === 0) {
+      form.setFieldValue('siteFavicon', '')
     }
   }
 
@@ -159,8 +184,17 @@ const SystemSettings = () => {
               <Row gutter={24}>
                 <Col xs={24} lg={12}>
                   <Form.Item name="siteLogo" label="网站Logo">
-                    <Upload {...uploadProps}>
-                      <Button icon={<UploadOutlined />}>上传Logo</Button>
+                    <Upload
+                      listType="picture"
+                      maxCount={1}
+                      fileList={logoFileList}
+                      beforeUpload={() => false}
+                      onChange={handleLogoChange}
+                      customRequest={(options) => handleCustomUpload(options, setLogoFileList, 'siteLogo')}
+                    >
+                      {logoFileList.length === 0 && (
+                        <Button icon={<UploadOutlined />}>上传Logo</Button>
+                      )}
                     </Upload>
                     <div style={{ marginTop: 8, color: '#666', fontSize: 12 }}>
                       建议尺寸：200 x 60 像素
@@ -169,8 +203,17 @@ const SystemSettings = () => {
                 </Col>
                 <Col xs={24} lg={12}>
                   <Form.Item name="siteFavicon" label="网站图标">
-                    <Upload {...uploadProps}>
-                      <Button icon={<UploadOutlined />}>上传图标</Button>
+                    <Upload
+                      listType="picture"
+                      maxCount={1}
+                      fileList={faviconFileList}
+                      beforeUpload={() => false}
+                      onChange={handleFaviconChange}
+                      customRequest={(options) => handleCustomUpload(options, setFaviconFileList, 'siteFavicon')}
+                    >
+                      {faviconFileList.length === 0 && (
+                        <Button icon={<UploadOutlined />}>上传图标</Button>
+                      )}
                     </Upload>
                     <div style={{ marginTop: 8, color: '#666', fontSize: 12 }}>
                       建议尺寸：32 x 32 像素，格式为.ico

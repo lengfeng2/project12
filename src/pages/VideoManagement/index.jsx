@@ -72,6 +72,7 @@ const VideoManagement = () => {
   const [selectedRowKeys, setSelectedRowKeys] = useState([])
   const [auditModalVisible, setAuditModalVisible] = useState(false)
   const [auditForm] = Form.useForm()
+  const [coverFileList, setCoverFileList] = useState([])
 
   useEffect(() => {
     fetchCategories()
@@ -131,6 +132,7 @@ const VideoManagement = () => {
   const handleAdd = () => {
     setCurrentVideo(null)
     form.resetFields()
+    setCoverFileList([])
     setModalVisible(true)
   }
 
@@ -143,6 +145,18 @@ const VideoManagement = () => {
         ...res.data,
         tags: res.data.tags
       })
+      if (res.data.cover) {
+        setCoverFileList([
+          {
+            uid: '-1',
+            name: 'cover.jpg',
+            status: 'done',
+            url: res.data.cover
+          }
+        ])
+      } else {
+        setCoverFileList([])
+      }
       setModalVisible(true)
     } catch (error) {
       console.error('获取视频详情失败:', error)
@@ -491,37 +505,52 @@ const VideoManagement = () => {
             </Col>
             <Col span={24}>
               <Form.Item name="cover" label="视频封面">
-                <Form.Item name="cover" noStyle>
-                  <Upload
-                    listType="picture-card"
-                    maxCount={1}
-                    beforeUpload={() => false}
-                    onChange={(info) => {
-                      if (info.file.status === 'uploading') {
-                        return
+                <Upload
+                  listType="picture-card"
+                  maxCount={1}
+                  fileList={coverFileList}
+                  beforeUpload={() => false}
+                  onChange={(info) => {
+                    const { fileList } = info
+                    setCoverFileList(fileList)
+                    if (fileList.length > 0) {
+                      const lastFile = fileList[fileList.length - 1]
+                      if (lastFile.url) {
+                        form.setFieldValue('cover', lastFile.url)
                       }
-                      if (info.file.status === 'done') {
-                        message.success('上传成功')
-                      } else if (info.file.status === 'error') {
-                        message.error('上传失败')
-                      }
-                    }}
-                    customRequest={(options) => {
-                      const { onSuccess, file } = options
-                      const reader = new FileReader()
-                      reader.addEventListener('load', () => {
-                        onSuccess({ url: reader.result })
-                        form.setFieldValue('cover', reader.result)
-                      })
-                      reader.readAsDataURL(file)
-                    }}
-                  >
+                    } else {
+                      form.setFieldValue('cover', '')
+                    }
+                  }}
+                  customRequest={(options) => {
+                    const { onSuccess, file, onError } = options
+                    const reader = new FileReader()
+                    reader.addEventListener('load', () => {
+                      const base64 = reader.result
+                      setCoverFileList([
+                        {
+                          uid: file.uid || '-1',
+                          name: file.name,
+                          status: 'done',
+                          url: base64
+                        }
+                      ])
+                      form.setFieldValue('cover', base64)
+                      onSuccess({ url: base64 })
+                    })
+                    reader.addEventListener('error', () => {
+                      onError(new Error('读取文件失败'))
+                    })
+                    reader.readAsDataURL(file)
+                  }}
+                >
+                  {coverFileList.length === 0 && (
                     <div>
                       <UploadOutlined />
                       <div style={{ marginTop: 8 }}>上传封面</div>
                     </div>
-                  </Upload>
-                </Form.Item>
+                  )}
+                </Upload>
                 <div style={{ fontSize: 12, color: '#999', marginTop: 8 }}>
                   建议尺寸：800 x 450 像素，支持 JPG、PNG 格式
                 </div>

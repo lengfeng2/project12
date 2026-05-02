@@ -1,17 +1,7 @@
 import Mock from 'mockjs'
+import { categories } from './data'
 
-const categoryList = Mock.mock({
-  'list|15': [{
-    'id|+1': 1,
-    'name': '@ctitle(2, 5)',
-    'description': '@cparagraph(1, 2)',
-    'sort|1-100': 1,
-    'status|1': ['active', 'inactive'],
-    'videoCount|0-1000': 0,
-    'createdAt': '@datetime',
-    'updatedAt': '@datetime'
-  }]
-}).list
+const categoryList = [...categories]
 
 Mock.mock(/\/api\/categories(\?.*)?$/, 'get', (options) => {
   const url = new URL(options.url, 'http://localhost')

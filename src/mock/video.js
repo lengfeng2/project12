@@ -1,26 +1,8 @@
 import Mock from 'mockjs'
+import { videos, categories } from './data'
 
-const videoList = Mock.mock({
-  'list|50': [{
-    'id|+1': 1,
-    'title': '@ctitle(10, 30)',
-    'description': '@cparagraph(1, 3)',
-    'cover': '@image("400x225", "#89CFF0", "#FFF", "视频封面")',
-    'url': '@url("https", "video.example.com")',
-    'duration|60-3600': 1,
-    'categoryId|1-10': 1,
-    'categoryName': '@ctitle(2, 5)',
-    'tags|1-5': ['@ctitle(2, 4)'],
-    'status|1': ['draft', 'pending', 'approved', 'rejected'],
-    'viewCount|0-100000': 0,
-    'likeCount|0-10000': 0,
-    'commentCount|0-1000': 0,
-    'author': '@cname',
-    'authorId|1-20': 1,
-    'createdAt': '@datetime',
-    'updatedAt': '@datetime'
-  }]
-}).list
+const videoList = [...videos]
+const categoryList = [...categories]
 
 Mock.mock(/\/api\/videos(\?.*)?$/, 'get', (options) => {
   const url = new URL(options.url, 'http://localhost')
@@ -39,7 +21,8 @@ Mock.mock(/\/api\/videos(\?.*)?$/, 'get', (options) => {
   }
   
   if (categoryId) {
-    filteredList = filteredList.filter(video => video.categoryId === parseInt(categoryId))
+    const catId = parseInt(categoryId)
+    filteredList = filteredList.filter(video => video.categoryId === catId)
   }
   
   if (status) {
@@ -84,9 +67,11 @@ Mock.mock(/\/api\/videos\/\d+$/, 'get', (options) => {
 
 Mock.mock('/api/videos', 'post', (options) => {
   const data = JSON.parse(options.body)
+  const category = categoryList.find(c => c.id === data.categoryId)
   const newVideo = {
     id: videoList.length + 1,
     ...data,
+    categoryName: category?.name || '未分类',
     viewCount: 0,
     likeCount: 0,
     commentCount: 0,
@@ -108,9 +93,11 @@ Mock.mock(/\/api\/videos\/\d+$/, 'put', (options) => {
   const index = videoList.findIndex(v => v.id === id)
   
   if (index !== -1) {
+    const category = categoryList.find(c => c.id === data.categoryId)
     videoList[index] = {
       ...videoList[index],
       ...data,
+      categoryName: category?.name || videoList[index].categoryName,
       updatedAt: Mock.mock('@datetime')
     }
     
