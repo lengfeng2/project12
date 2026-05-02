@@ -1,0 +1,11 @@
+.video-management-container {
+  padding: 0;
+}
+
+.search-card {
+  margin-bottom: 16px;
+}
+
+.ant-table-wrapper {
+  overflow-x: auto;
+}
