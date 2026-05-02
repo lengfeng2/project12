@@ -55,7 +55,7 @@ Mock.mock('/api/categories/all', 'get', () => {
   return {
     code: 200,
     message: '获取成功',
-    data: categoryList.filter(c => c.status === 'active').sort((a, b) => a.sort - b.sort)
+    data: [...categoryList].sort((a, b) => a.sort - b.sort)
   }
 })
 

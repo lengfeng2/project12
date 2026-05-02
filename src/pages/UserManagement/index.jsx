@@ -375,8 +375,17 @@ const UserManagement = () => {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="phone" label="手机号">
-                <Input placeholder="请输入手机号" />
+              <Form.Item
+                name="phone"
+                label="手机号"
+                rules={[
+                  {
+                    pattern: /^1[3-9]\d{9}$/,
+                    message: '请输入正确的手机号格式'
+                  }
+                ]}
+              >
+                <Input placeholder="请输入手机号" maxLength={11} />
               </Form.Item>
             </Col>
             {!currentUser && (

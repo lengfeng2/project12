@@ -17,7 +17,8 @@ import {
   Row,
   Col,
   Descriptions,
-  Badge
+  Badge,
+  Upload
 } from 'antd'
 import {
   PlusOutlined,
@@ -35,7 +36,8 @@ import {
   updateVideo,
   deleteVideo,
   batchDeleteVideos,
-  getVideoDetail
+  getVideoDetail,
+  auditVideo
 } from '@/api/video'
 import { getAllCategories } from '@/api/category'
 import { getAllTags } from '@/api/tag'
@@ -210,12 +212,17 @@ const VideoManagement = () => {
   }
 
   const handleAuditSubmit = async (values) => {
+    if (!currentVideo) return
+    setLoading(true)
     try {
+      await auditVideo(currentVideo.id, values)
       message.success('审核成功')
       setAuditModalVisible(false)
       fetchVideos()
     } catch (error) {
       console.error('审核失败:', error)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -484,7 +491,40 @@ const VideoManagement = () => {
             </Col>
             <Col span={24}>
               <Form.Item name="cover" label="视频封面">
-                <Button icon={<UploadOutlined />}>上传封面</Button>
+                <Form.Item name="cover" noStyle>
+                  <Upload
+                    listType="picture-card"
+                    maxCount={1}
+                    beforeUpload={() => false}
+                    onChange={(info) => {
+                      if (info.file.status === 'uploading') {
+                        return
+                      }
+                      if (info.file.status === 'done') {
+                        message.success('上传成功')
+                      } else if (info.file.status === 'error') {
+                        message.error('上传失败')
+                      }
+                    }}
+                    customRequest={(options) => {
+                      const { onSuccess, file } = options
+                      const reader = new FileReader()
+                      reader.addEventListener('load', () => {
+                        onSuccess({ url: reader.result })
+                        form.setFieldValue('cover', reader.result)
+                      })
+                      reader.readAsDataURL(file)
+                    }}
+                  >
+                    <div>
+                      <UploadOutlined />
+                      <div style={{ marginTop: 8 }}>上传封面</div>
+                    </div>
+                  </Upload>
+                </Form.Item>
+                <div style={{ fontSize: 12, color: '#999', marginTop: 8 }}>
+                  建议尺寸：800 x 450 像素，支持 JPG、PNG 格式
+                </div>
               </Form.Item>
             </Col>
           </Row>

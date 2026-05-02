@@ -22,8 +22,10 @@ import {
   CloseCircleOutlined,
   EyeOutlined
 } from '@ant-design/icons'
-import { getVideoList, getVideoDetail } from '@/api/video'
+import { getVideoList, getVideoDetail, auditVideo } from '@/api/video'
 import { getAllCategories } from '@/api/category'
+
+const { TextArea } = Input
 
 const VideoAudit = () => {
   const [form] = Form.useForm()
@@ -106,12 +108,17 @@ const VideoAudit = () => {
   }
 
   const handleAuditSubmit = async (values) => {
+    if (!currentVideo) return
+    setLoading(true)
     try {
+      await auditVideo(currentVideo.id, values)
       message.success('审核成功')
       setAuditModalVisible(false)
       fetchVideos()
     } catch (error) {
       console.error('审核失败:', error)
+    } finally {
+      setLoading(false)
     }
   }
 
